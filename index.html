@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#58cc02">
+<title>Board Buddy · Chess Helper</title>
+<style>
+:root{
+ --green:#58cc02;--green-dark:#45a000;--green-deep:#218600;--green-pale:#eaf8df;
+ --mint:#e1f8f2;--teal:#00b894;--teal-dark:#009d7d;--ink:#3c3c3c;--muted:#777;
+ --line:#e5e5e5;--paper:#fff;--bg:#f7f7f7;--yellow:#ffc800;--gold-pale:#fff7d9;
+ --blue:#1cb0f6;--purple:#ce82ff;--shadow:#e5e5e5;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,"Trebuchet MS",system-ui,-apple-system,sans-serif;font-weight:650}
+button{font:inherit}
+.topbar{height:74px;background:#fff;border-bottom:2px solid var(--line);display:flex;align-items:center;justify-content:center;padding:0 22px;position:sticky;top:0;z-index:20}
+.topbar-inner{width:min(1120px,100%);display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--green-dark);font-size:25px;font-weight:1000;letter-spacing:-1.1px;white-space:nowrap}
+.owl{width:42px;height:42px;border-radius:14px;background:#e8f8de;display:grid;place-items:center;font-size:26px;box-shadow:0 3px 0 #d3edc2}
+.app-stats{display:flex;align-items:center;gap:10px;margin-left:auto}
+.stat{display:flex;align-items:center;gap:6px;padding:8px 11px;background:#fff;border:2px solid #eee;border-radius:14px;font-size:14px;font-weight:1000;white-space:nowrap}
+.stat.streak{color:#f0a000}.stat.gems{color:#1ca8e5}.stat.hearts{color:#ed68a8}
+.header-buddy{border:0;border-radius:14px;padding:11px 16px;background:var(--green);color:white;font-weight:1000;cursor:pointer;box-shadow:0 4px 0 var(--green-dark);white-space:nowrap}
+.header-buddy:hover,.btn.primary:hover{filter:brightness(.97);transform:translateY(-1px)}
+main{width:min(1120px,100%);margin:0 auto;padding:26px 22px 112px}
+.view{display:none}.view.active{display:block;animation:appear .22s ease-out}@keyframes appear{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Main learning dashboard */
+.home-welcome{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:6px 0 23px}
+.home-welcome .eyebrow{font-size:12px;letter-spacing:1.2px;font-weight:1000;color:#8b8b8b;margin:0 0 5px}
+.home-welcome h1{font-size:clamp(27px,4vw,36px);line-height:1.08;letter-spacing:-1.1px;margin:0;font-weight:1000}
+.home-welcome p{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.welcome-mascot{width:94px;height:94px;border-radius:28px;background:#e5f8dd;display:grid;place-items:center;font-size:60px;flex-shrink:0;box-shadow:0 5px 0 #d2edc2;transform:rotate(3deg)}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
+.learning-column{min-width:0}
+.unit-card{background:var(--teal);color:white;border-radius:19px;padding:19px 22px 17px;box-shadow:0 5px 0 var(--teal-dark);position:relative;overflow:hidden}
+.unit-card:after{content:"♟";position:absolute;right:22px;top:2px;font:82px Georgia,serif;color:#ffffff22;transform:rotate(12deg)}
+.unit-label{font-size:11px;letter-spacing:1px;font-weight:1000;opacity:.88;margin:0 0 5px}
+.unit-card h2{font-size:21px;margin:0 0 9px;letter-spacing:-.4px;font-weight:1000}
+.unit-meta{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:900;color:#eafff8}
+.unit-progress{height:8px;background:#ffffff55;border-radius:20px;overflow:hidden;margin-top:12px;max-width:82%}
+.unit-progress span{display:block;width:62%;height:100%;background:#fff;border-radius:20px}
+.path-card{margin-top:19px;background:#fff;border:2px solid var(--line);border-radius:22px;padding:18px 22px 20px;box-shadow:0 4px 0 var(--shadow)}
+.path-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.path-heading h2{font-size:18px;margin:0;font-weight:1000}.path-heading span{font-size:12px;font-weight:950;color:#8a8a8a}
+.pathway{position:relative;min-height:315px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:5px 0 8px;overflow:hidden}
+.pathway:before{content:"";position:absolute;top:41px;bottom:40px;left:50%;width:13px;transform:translateX(-50%);background:repeating-linear-gradient(to bottom,#d8d8d8 0 11px,transparent 11px 19px);border-radius:20px}
+.path-row{width:100%;height:65px;display:flex;align-items:center;position:relative;z-index:1}
+.path-row:nth-child(odd){justify-content:center;transform:translateX(-3px)}
+.path-row:nth-child(even){justify-content:center;transform:translateX(42px)}
+.path-node{width:59px;height:59px;border:0;border-radius:50%;display:grid;place-items:center;font-size:27px;color:white;background:var(--green);box-shadow:0 5px 0 var(--green-dark),inset 0 3px 0 #ffffff55;position:relative}
+.path-node.blue{background:var(--blue);box-shadow:0 5px 0 #1488c5,inset 0 3px 0 #ffffff55}
+.path-node.purple{background:var(--purple);box-shadow:0 5px 0 #a95edb,inset 0 3px 0 #ffffff55}
+.path-node.locked{background:#e8e8e8;color:#aaa;box-shadow:0 5px 0 #d2d2d2,inset 0 3px 0 #ffffff}
+.path-caption{position:absolute;left:calc(50% + 50px);font-size:11px;color:#999;font-weight:950;white-space:nowrap}
+.path-row:nth-child(even) .path-caption{left:auto;right:calc(50% + 50px)}
+.path-note{margin:5px 0 0;text-align:center;color:#8b8b8b;font-size:12px;font-weight:750}
+.buddy-card{background:linear-gradient(155deg,#00c49b 0%,#00aa88 100%);color:white;border-radius:22px;padding:22px 20px 20px;box-shadow:0 5px 0 #008d70;position:sticky;top:94px;overflow:hidden}
+.buddy-card:before{content:"✦";position:absolute;font-size:42px;right:19px;top:18px;color:#ffffff66}
+.buddy-art{height:126px;display:grid;place-items:center;font-size:83px;filter:drop-shadow(0 5px 0 #007f6655)}
+.buddy-kicker{font-size:10px;letter-spacing:1.4px;font-weight:1000;opacity:.8;margin:7px 0 5px}
+.buddy-card h2{font-size:27px;line-height:1.05;letter-spacing:-.6px;margin:0 0 9px;font-weight:1000}
+.buddy-card p{font-size:13px;line-height:1.5;color:#eafff8;margin:0 0 18px}
+.buddy-open{width:100%;border:0;border-radius:13px;background:#fff;color:#00a983;padding:13px 15px;font-size:13px;font-weight:1000;cursor:pointer;box-shadow:0 4px 0 #d5f6ed}
+.buddy-footnote{font-size:10px!important;text-align:center;margin:13px 0 0!important;opacity:.78}
+.dashboard-tip{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:17px;padding:13px 15px;margin-top:16px;box-shadow:0 3px 0 var(--shadow)}
+.tip-icon{width:38px;height:38px;display:grid;place-items:center;background:#fff5d5;border-radius:12px;font-size:21px;flex-shrink:0}
+.dashboard-tip p{font-size:12px;line-height:1.45;color:#777;margin:0}.dashboard-tip strong{color:#444}
+/* Board Buddy menu */
+.buddy-menu{max-width:940px;margin:0 auto}
+.back{border:0;background:transparent;color:#777;font-weight:1000;padding:7px 0;margin:0 0 13px;cursor:pointer;font-size:13px}
+.back:hover{color:var(--green-dark)}
+.menu-hero{background:var(--green);border-radius:22px;padding:22px 25px;color:#fff;box-shadow:0 5px 0 var(--green-dark);display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:23px}
+.menu-hero .kicker{font-size:11px;font-weight:1000;letter-spacing:1.2px;color:#e7ffdb;margin:0 0 5px}
+.menu-hero h1{font-size:clamp(27px,4vw,34px);line-height:1.05;letter-spacing:-.9px;margin:0 0 8px;font-weight:1000}
+.menu-hero p{margin:0;color:#f1ffe9;font-size:14px;line-height:1.45;max-width:600px}
+.menu-owl{width:112px;height:112px;object-fit:contain;display:block;flex-shrink:0;filter:drop-shadow(0 4px 0 #3b980055)}
+.section-title{font-size:21px;letter-spacing:-.5px;margin:0 0 5px;font-weight:1000}
+.section-sub{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.choice{background:#fff;text-align:left;border:2px solid var(--line);border-radius:20px;padding:20px;cursor:pointer;box-shadow:0 4px 0 var(--shadow);transition:.15s;min-height:190px;color:var(--ink);position:relative}
+.choice:hover{border-color:var(--green);transform:translateY(-2px)}.choice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+.choice-icon{width:58px;height:58px;border-radius:18px;background:var(--green-pale);display:grid;place-items:center;font-size:33px;margin-bottom:14px;box-shadow:inset 0 -3px 0 #d8edc8}
+.choice:nth-child(2) .choice-icon{background:#fff4d2;box-shadow:inset 0 -3px 0 #f1e4b7}
+.choice h2{margin:0 0 7px;font-size:20px;font-weight:1000}.choice p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.choice .go{display:block;color:var(--green-dark);font-weight:1000;font-size:13px;margin-top:15px}
+/* Scan and rules screens */
+.helper-view{max-width:1000px;margin:0 auto}
+.view-head{display:flex;align-items:center;gap:13px;margin:0 0 18px;background:#e8f8df;border-radius:17px;padding:15px 18px}
+.view-head .big-icon{width:50px;height:50px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:29px;flex-shrink:0;box-shadow:0 3px 0 #d2edc2}
+.view-head h1{font-size:24px;line-height:1.1;margin:0 0 4px;letter-spacing:-.6px;font-weight:1000}.view-head p{margin:0;color:#66745f;font-size:13px;line-height:1.4}
+.columns{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:16px;align-items:start}
+.panel{background:#fff;border:2px solid var(--line);border-radius:19px;padding:18px;box-shadow:0 4px 0 var(--shadow);min-width:0}
+.panel h2{font-size:17px;margin:0 0 6px;letter-spacing:-.3px;font-weight:1000}.small{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 13px}
+.camera-frame{height:235px;border-radius:15px;background:#26352a;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff}
+.camera-frame video,.camera-frame img{width:100%;height:100%;object-fit:cover;display:none}
+.camera-placeholder{text-align:center;padding:18px}.camera-placeholder .cam-icon{font-size:43px}.camera-placeholder b{display:block;margin-top:7px}.camera-placeholder p{font-size:12px;color:#d6e4d3;margin:5px 0 0}
+.scan-overlay{display:none;position:absolute;inset:0;border:3px solid #9bf65c;border-radius:15px;pointer-events:none}.scan-overlay.active{display:block}.scan-line{position:absolute;left:0;right:0;height:3px;background:#b8ff84;box-shadow:0 0 15px 5px #73df32;animation:sweep 1.1s ease-in-out infinite alternate}.scan-label{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:20px;padding:7px 11px;background:#122015e8;font-size:12px;font-weight:900}@keyframes sweep{from{top:12%}to{top:88%}}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-size:12px;font-weight:1000;cursor:pointer;transition:.15s}
+.btn.primary{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-dark)}.btn.soft{background:#eaf8df;color:#458c08;box-shadow:0 3px 0 #d6ebc8}
+.btn:disabled{opacity:.55;cursor:not-allowed}.btn:active{transform:translateY(2px)}
+.status{background:#f2f8ee;border-radius:12px;padding:10px 12px;font-size:11px;line-height:1.5;color:#58734e;margin-top:13px}
+.result{display:none;margin-top:15px;border:2px solid #d5ecc5;background:#f7fff1;border-radius:15px;padding:14px}
+.result-top{display:flex;gap:11px;align-items:center}.result-symbol{width:53px;height:53px;border-radius:15px;background:#e5f7d8;display:grid;place-items:center;font:38px Georgia,serif;flex-shrink:0}
+.result h3{margin:0;font-size:20px}.result-tag{display:inline-block;background:#dff3d1;color:#438708;border-radius:6px;padding:4px 7px;font-size:10px;font-weight:1000;margin-top:4px}
+.place-title{font-size:13px;font-weight:1000;margin:13px 0 5px}.place-copy{font-size:14px;line-height:1.45;margin:0;font-weight:850;color:#3b5f2e}.explain{font-size:12px;color:#68756a;line-height:1.45;margin:8px 0 0}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.board-frame{width:100%;display:flex;justify-content:center;overflow:hidden}.board{width:min(100%,390px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:3px solid #718c5e;border-radius:7px;overflow:hidden}
+.sq{min-width:0;min-height:0;display:grid;place-items:center;position:relative;font-family:Georgia,serif}.sq.light{background:#eff2d8}.sq.dark{background:#8eae72}.sq .chess{font-size:clamp(17px,4.7vw,34px);line-height:1;filter:drop-shadow(0 1px 0 #ffffff66)}
+.sq.target{background:#ffe27a!important;box-shadow:inset 0 0 0 3px #efa900}.sq.target:after{content:"";position:absolute;inset:16%;border:2px solid #b77c00;border-radius:6px;pointer-events:none}.sq.target .chess{transform:scale(1.12)}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;font-weight:800;padding:4px 2px 0}
+.board-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:8px}
+.dot{width:10px;height:10px;display:inline-block;border-radius:3px;background:#ffe27a;border:1px solid #b77c00;margin-right:5px}
+.note{margin-top:12px;padding:11px 12px;border:2px solid #f1e4b2;background:var(--gold-pale);border-radius:13px;font-size:12px;line-height:1.5;color:#6b5c29}
+.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:13px}.piece{border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 3px;color:var(--ink);font-weight:950;cursor:pointer;min-width:0}.piece.active{background:#f2ffe9;border-color:var(--green)}.piece .sym{display:block;font:34px/1 Georgia,serif;margin-bottom:4px}.piece .nm{font-size:11px}
+.piece-info{display:flex;align-items:center;gap:10px;margin:12px 0;padding-top:12px;border-top:2px solid #f0f3ed}.piece-badge{width:49px;height:49px;border-radius:14px;background:var(--green-pale);display:grid;place-items:center;font:36px Georgia,serif;flex-shrink:0}.piece-info h3{margin:0;font-size:19px}.tag{color:#468f08;background:var(--green-pale);font-size:10px;font-weight:1000;padding:4px 7px;border-radius:6px;display:inline-block;margin-top:3px}.rule-label{font-size:13px;font-weight:1000;margin:12px 0 4px}.rule-text{font-size:13px;line-height:1.5;color:#68756a;margin:0}
+.move-board .sq.move:after{content:"";width:30%;height:30%;border-radius:50%;background:#4baf00;opacity:.8}.move-board .sq.capture:after{content:"";width:30%;height:30%;border-radius:50%;background:#f0b900;opacity:.9}.move-board .sq.selected{background:#ffed9b}
+/* App navigation */
+.app-bottom-nav{position:fixed;z-index:25;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);padding:8px 16px max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center}
+.bottom-nav-inner{width:min(700px,100%);display:flex;justify-content:space-around;gap:10px}
+.nav-item{border:0;background:transparent;color:#999;min-width:112px;padding:5px 12px 4px;border-radius:13px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:1000;cursor:pointer}
+.nav-icon{font-size:23px;line-height:1.2}.nav-item.active{color:var(--green-dark);background:#effbe7}
+footer{text-align:center;color:#999;font-size:10px;margin-top:22px;line-height:1.5}
+@media(max-width:760px){
+ .topbar{height:65px;padding:0 12px}.brand{font-size:21px}.owl{width:36px;height:36px;font-size:22px}.app-stats{gap:5px}.stat{padding:7px 7px;font-size:12px;gap:4px}.header-buddy{display:none}
+ main{padding:19px 13px 105px}.home-welcome{margin:3px 0 17px}.home-welcome h1{font-size:27px}.home-welcome p{font-size:12px}.welcome-mascot{width:70px;height:70px;font-size:45px;border-radius:22px}
+ .dashboard-grid{grid-template-columns:1fr;gap:15px}.buddy-card{position:relative;top:auto;display:grid;grid-template-columns:93px 1fr;column-gap:13px;padding:15px;align-items:center}.buddy-art{height:100px;font-size:67px;grid-row:1/5}.buddy-kicker{margin:0 0 4px;font-size:9px}.buddy-card h2{font-size:23px;margin-bottom:5px}.buddy-card p{font-size:11px;margin:0 0 9px}.buddy-open{padding:10px 12px;font-size:12px}.buddy-footnote{grid-column:1/-1;margin:9px 0 0!important}.path-card{padding:16px}.pathway{min-height:285px}
+ .menu-hero{padding:18px;border-radius:19px}.menu-hero h1{font-size:27px}.menu-hero p{font-size:12px}.menu-owl{width:78px;height:78px}.choices{grid-template-columns:1fr;gap:12px}.choice{min-height:0;padding:15px;display:grid;grid-template-columns:54px 1fr;column-gap:12px;align-items:center}.choice-icon{grid-row:1/4;width:50px;height:50px;font-size:28px;margin:0}.choice h2{font-size:17px}.choice p{font-size:12px}.choice .go{margin-top:5px;font-size:12px}
+ .columns{grid-template-columns:1fr;gap:12px}.panel{padding:14px}.view-head h1{font-size:21px}.camera-frame{height:215px}.board{width:min(100%,min(90vw,390px))}.sq .chess{font-size:clamp(18px,6vw,35px)}
+}
+@media(max-width:390px){.stat{font-size:11px;padding:6px 5px}.brand{font-size:19px;gap:7px}.app-stats{gap:3px}.welcome-mascot{width:60px;height:60px;font-size:39px}.buddy-card{grid-template-columns:78px 1fr}.buddy-art{font-size:58px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* --- Full app-style home screen + separate full-screen Board Buddy --- */
+:root{--green:#58cc02;--green-dark:#46a302;--ink:#4b4b4b;--line:#e7e7e7;--shadow:#dedede}
+html,body{min-height:100%;}
+body{background-color:#fff;color:#4b4b4b;font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;}
+body.is-home{background-color:#fff;background-image:linear-gradient(90deg,#e1f7f1 1px,transparent 1px),linear-gradient(#e1f7f1 1px,transparent 1px);background-size:175px 175px;background-position:center top;}
+.topbar{height:62px;width:min(500px,100%);margin:0 auto;padding:0 15px;background:#fff;border-bottom:1px solid #efefef;position:sticky;top:0;z-index:30;}
+.topbar-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:flex-end;}
+.app-stats{width:100%;display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0;}
+.calendar-stat{width:28px;height:26px;border-radius:6px;display:grid;place-items:center;background:#00c99a;color:#fff;font-size:20px;font-weight:1000;line-height:1;}
+.stat{border:0;background:transparent;padding:5px 3px;border-radius:0;font-size:13px;font-weight:1000;gap:5px;}
+.stat.streak{color:#ef9c00}.stat.gems{color:#1ca9df}.stat.hearts{color:#ec76ac}
+main{width:min(500px,100%);min-height:calc(100dvh - 62px);margin:0 auto;padding:0 0 82px;background:#fff;box-shadow:0 0 32px #0000000a;}
+.view{display:none}.view.active{display:block;animation:appear .18s ease-out;}
+.home-view{min-height:calc(100dvh - 62px);padding:17px 16px 95px;overflow:hidden;position:relative;}
+.home-view .unit-card{border:0;border-radius:14px;background:#00c99a;color:#fff;padding:14px 15px 13px;box-shadow:0 4px 0 #00a985;min-height:89px;}
+.home-view .unit-card:after{display:none;}
+.unit-topline{display:flex;justify-content:space-between;align-items:center;}
+.home-view .unit-label{font-size:10px;letter-spacing:.8px;margin:0 0 3px;color:#dcfff5;}
+.unit-label span{font-size:14px;margin-left:2px;}
+.unit-trophy{font-size:22px;color:#d4fff2;text-shadow:0 2px 0 #00a985;}
+.home-view .unit-card h2{font-size:17px;line-height:1.15;margin:0;font-weight:1000;letter-spacing:-.25px;}
+.home-view .unit-progress{height:5px;background:#ffffff4d;max-width:100%;margin-top:9px;}
+.home-view .unit-progress span{width:64%;background:#c9ff43;}
+.learning-path{position:relative;min-height:590px;margin:18px -5px 0;padding:2px 0 32px;overflow:hidden;}
+.learning-path:before{content:"";position:absolute;top:39px;bottom:40px;left:50%;width:11px;transform:translateX(-50%);border-radius:20px;background:repeating-linear-gradient(to bottom,#e8e8e8 0 10px,transparent 10px 18px);}
+.path-row{height:78px;width:100%;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;}
+.path-row:nth-child(1){transform:translateX(0)}
+.path-row:nth-child(2){transform:translateX(-52px)}
+.path-row:nth-child(3){transform:translateX(-35px)}
+.path-row:nth-child(4){transform:translateX(8px)}
+.path-row:nth-child(5){transform:translateX(43px)}
+.path-row:nth-child(6){transform:translateX(18px)}
+.path-row:nth-child(7){transform:translateX(-38px)}
+.path-node{width:62px;height:62px;border:0;border-radius:50%;display:grid;place-items:center;background:#58cc02;color:#fff;font-size:28px;font-weight:1000;box-shadow:0 5px 0 #45a000,inset 0 3px 0 #ffffff55;position:relative;}
+.path-node.complete{background:#00c99a;box-shadow:0 5px 0 #00a985,inset 0 3px 0 #ffffff55;}
+.path-node.current{width:68px;height:68px;background:#58cc02;box-shadow:0 0 0 7px #e8f8dc,0 6px 0 #45a000,inset 0 3px 0 #ffffff66;}
+.path-node.locked{background:#e8e8e8;color:#b8b8b8;box-shadow:0 5px 0 #d3d3d3,inset 0 3px 0 #fff;}
+.path-caption{position:absolute;left:calc(50% + 50px);font-size:10px;color:#aaa;font-weight:900;white-space:nowrap;opacity:0;}
+.path-row:nth-child(even) .path-caption{left:auto;right:calc(50% + 50px);}
+.path-row:nth-child(4) .path-caption{display:none;}
+.path-character{position:absolute;right:22px;top:285px;width:88px;height:100px;display:grid;place-items:center;z-index:1;transform:rotate(-5deg);}
+.path-owl{width:78px;height:78px;object-fit:contain;display:block;filter:drop-shadow(0 4px 0 #cfeebf);}
+.sparkle{position:absolute;color:#00c99a;font-size:20px}.sparkle.one{left:-2px;top:12px}.sparkle.two{right:-2px;bottom:7px;}
+.app-bottom-nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:0;width:min(500px,100%);background:#fff;border-top:1px solid #e8e8e8;padding:7px 17px max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;}
+.bottom-nav-inner{width:100%;display:flex;align-items:center;justify-content:space-between;gap:9px;}
+.nav-decoration{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;color:#c1c1c1;font-size:23px;font-weight:900;}
+.nav-decoration.active{background:#eaf8ff;color:#22b4e9;box-shadow:inset 0 0 0 2px #bdeafa;}
+.nav-buddy{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:11px;background:#e8f8dc;color:#55a91b;font-size:24px;cursor:pointer;box-shadow:0 3px 0 #cfeebf;}
+.nav-buddy:active{transform:translateY(2px);box-shadow:0 1px 0 #cfeebf;}
+/* When Board Buddy opens it takes over the whole browser window. */
+body.buddy-mode{background:#f7f7f7;background-image:none;}
+body.buddy-mode .topbar,body.buddy-mode .app-bottom-nav{display:none;}
+body.buddy-mode main{width:100%;max-width:none;min-height:100dvh;margin:0;padding:0;background:#f7f7f7;box-shadow:none;}
+body.buddy-mode .view.active{width:100%;min-height:100dvh;max-width:none;margin:0;padding:0 0 40px;}
+.buddy-app-header{height:66px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;gap:13px;padding:0 clamp(16px,4vw,36px);position:sticky;top:0;z-index:20;}
+.buddy-app-header .back{width:36px;height:36px;margin:0;padding:0;border-radius:11px;background:#f1f1f1;color:#777;display:grid;place-items:center;font-size:25px;line-height:1;}
+.buddy-brand-icon{width:33px;height:33px;border-radius:10px;background:#e8f8dc;color:#56a91b;display:grid;place-items:center;font-size:20px;}
+.buddy-brand-text{font-size:17px;font-weight:1000;letter-spacing:-.3px;color:#444;}
+.buddy-mode .buddy-menu{max-width:940px;margin:0 auto;padding:0 24px 44px!important;}
+.buddy-mode .menu-hero{margin:28px 0 26px;background:#58cc02;border-radius:20px;padding:27px 30px;min-height:175px;box-shadow:0 5px 0 #45a000;}
+.buddy-mode .menu-hero .kicker{color:#eaffdf;font-size:11px;letter-spacing:1.2px;font-weight:1000;}
+.buddy-mode .menu-hero h1{font-size:clamp(28px,4vw,38px);margin:0 0 8px;}
+.buddy-mode .menu-hero p{font-size:15px;max-width:530px;}
+.buddy-mode .menu-owl{width:142px;height:142px;}
+.buddy-mode .section-title{font-size:23px;margin:0 0 5px;}
+.buddy-mode .section-sub{font-size:14px;margin-bottom:17px;}
+.buddy-mode .choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.buddy-mode .choice{min-height:220px;border-radius:19px;padding:22px;border-width:2px;box-shadow:0 4px 0 #e4e4e4;}
+.buddy-mode .choice-icon{width:62px;height:62px;border-radius:18px;font-size:35px;}
+.buddy-mode .choice h2{font-size:20px;}
+.buddy-mode .choice p{font-size:14px;}
+.buddy-mode .choice .go{font-size:14px;}
+.buddy-mode .helper-view{max-width:1100px;margin:0 auto;padding:22px 24px 48px;}
+.buddy-mode .helper-view>.buddy-app-header{margin:0 -24px 24px;}
+.buddy-mode .view-head{border-radius:17px;padding:18px 20px;margin-bottom:18px;background:#e8f8df;}
+.buddy-mode .columns{gap:18px;}
+.buddy-mode .panel{border-radius:18px;padding:20px;}
+.buddy-mode footer{margin:28px 0 0;}
+@media(max-width:650px){
+ body.is-home{background-image:none;}
+ .topbar,main,.app-bottom-nav{width:100%;}
+ main{box-shadow:none;}
+ .home-view{padding:14px 14px 95px;}
+ .learning-path{min-height:560px;}
+ .path-row{height:74px;}
+ .path-node{width:59px;height:59px;}
+ .path-node.current{width:65px;height:65px;}
+ .path-character{right:11px;top:275px;transform:scale(.88) rotate(-5deg);}
+ .buddy-mode .buddy-menu{padding:0 15px 30px!important;}
+ .buddy-mode .menu-hero{padding:21px 19px;margin:17px 0 23px;min-height:145px;}
+ .buddy-mode .menu-hero h1{font-size:27px;}
+ .buddy-mode .menu-hero p{font-size:13px;}
+ .buddy-mode .menu-owl{width:92px;height:92px;}
+ .buddy-mode .choices{grid-template-columns:1fr;gap:13px;}
+ .buddy-mode .choice{min-height:0;padding:16px;display:grid;grid-template-columns:54px 1fr;column-gap:13px;align-items:center;}
+ .buddy-mode .choice-icon{grid-row:1/4;width:52px;height:52px;font-size:29px;margin:0;}
+ .buddy-mode .choice h2{font-size:17px;}
+ .buddy-mode .choice p{font-size:12px;}
+ .buddy-mode .choice .go{font-size:12px;margin-top:6px;}
+ .buddy-mode .helper-view{padding:0 13px 35px;}
+ .buddy-mode .helper-view>.buddy-app-header{margin:0 -13px 18px;}
+ .buddy-mode .columns{grid-template-columns:1fr;gap:12px;}
+ .buddy-mode .panel{padding:14px;}
+ .buddy-mode .view-head h1{font-size:21px;}
+}
+
+
+/* Latest refinement: a visible home shortcut and one consistent Duolingo-like Buddy UI. */
+.topbar-inner{justify-content:space-between!important;gap:8px;}
+.header-buddy{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;border:0;border-radius:10px;padding:7px 9px;background:#00c99a;color:#fff;font-size:11px;font-weight:1000;line-height:1;cursor:pointer;box-shadow:0 3px 0 #00a985;white-space:nowrap;}
+.header-buddy span:first-child{font-size:16px;line-height:1;}
+.header-buddy:active{transform:translateY(2px);box-shadow:0 1px 0 #00a985;}
+.app-stats{width:auto!important;flex:1 1 auto;justify-content:flex-end!important;gap:6px!important;}
+.calendar-stat{flex:0 0 25px;width:25px;height:24px;font-size:17px;}
+.stat{padding:5px 2px!important;font-size:12px!important;gap:4px!important;}
+/* Full-screen Board Buddy shares the same cards, rounded controls and green accents. */
+body.buddy-mode{background:#f7f7f7!important;}
+.buddy-mode .buddy-app-header{height:66px;background:#fff;border-bottom:1px solid #e8e8e8;box-shadow:0 2px 0 #f0f0f0;}
+.buddy-mode .buddy-brand-icon{background:#e8f8dc;box-shadow:0 3px 0 #cfeebf;}
+.buddy-mode .buddy-brand-text{font-size:18px;letter-spacing:-.4px;}
+.buddy-mode .menu-hero{background:#00c99a;box-shadow:0 5px 0 #00a985;}
+.buddy-mode .choice{border:2px solid #e7e7e7;box-shadow:0 4px 0 #dedede;}
+.buddy-mode .choice:hover{border-color:#58cc02;}
+.buddy-mode .choice-icon{background:#e8f8dc;box-shadow:inset 0 -3px 0 #cfeebf;}
+.buddy-mode .view-head{background:#e8f8df;border:0;box-shadow:0 4px 0 #d9efcd;}
+.buddy-mode .panel{background:#fff;border:2px solid #e7e7e7;border-radius:19px;box-shadow:0 4px 0 #dedede;}
+.buddy-mode .panel h2{font-size:18px;letter-spacing:-.35px;}
+.buddy-mode .camera-frame{border-radius:16px;background:#eef0f2;border:2px solid #e5e7e9;color:#4b4b4b;}
+.buddy-mode .camera-placeholder p{color:#777;}
+.buddy-mode .btn{border-radius:13px;font-size:12px;box-shadow:0 3px 0 #d8d8d8;}
+.buddy-mode .btn.primary{background:#58cc02;color:#fff;box-shadow:0 4px 0 #46a302;}
+.buddy-mode .btn.soft{background:#e8f8df;color:#398800;box-shadow:0 4px 0 #d3edc2;}
+.buddy-mode .status{background:#f1faeb;border:1px solid #e0f0d7;border-radius:13px;color:#527443;}
+.buddy-mode .result{border:2px solid #d5ecc5;background:#f7fff1;box-shadow:0 3px 0 #e1efd9;}
+.buddy-mode .board-frame{padding:5px 0;}
+/* Chessboard: same soft white/grey tiles as the in-app Duolingo chess puzzles. */
+.buddy-mode .board{width:min(100%,430px);border:4px solid #e3e5e8;border-radius:13px;background:#fff;box-shadow:0 4px 0 #d9dcdf;}
+.buddy-mode .sq.light{background:#fff;}
+.buddy-mode .sq.dark{background:#e9ecef;}
+.buddy-mode .sq .chess{font-size:clamp(19px,4.7vw,37px);filter:drop-shadow(0 1px 0 #ffffff66);}
+.buddy-mode .sq.target{background:#dfffbd!important;box-shadow:inset 0 0 0 3px #8bdc46;}
+.buddy-mode .sq.target:after{inset:15%;border:2px solid #58cc02;border-radius:8px;}
+.buddy-mode .sq.target .chess{transform:scale(1.1);}
+.buddy-mode .move-board .sq.move:after{width:31%;height:31%;background:#58cc02;opacity:.85;}
+.buddy-mode .move-board .sq.capture:after{width:31%;height:31%;background:#ffc800;opacity:.95;}
+.buddy-mode .move-board .sq.selected{background:#dfffbd;box-shadow:inset 0 0 0 3px #8bdc46;}
+.buddy-mode .axis{font-size:11px;color:#888;padding:5px 5px 0;}
+.buddy-mode .board-legend{font-size:12px;font-weight:850;}
+.buddy-mode .note{border:2px solid #f3e5af;background:#fff8dc;border-radius:14px;}
+.buddy-mode .piece{border:2px solid #e7e7e7;border-radius:13px;box-shadow:0 3px 0 #dedede;}
+.buddy-mode .piece.active{background:#effbe7;border-color:#58cc02;box-shadow:0 3px 0 #b8e79b;}
+@media(max-width:390px){
+ .topbar{padding:0 9px!important;}
+ .header-buddy{padding:6px 7px;font-size:10px;gap:4px;}
+ .header-buddy span:first-child{font-size:14px;}
+ .app-stats{gap:3px!important;}
+ .calendar-stat{flex-basis:22px;width:22px;height:22px;}
+ .stat{font-size:10px!important;padding:4px 1px!important;gap:3px!important;}
+ .buddy-mode .board{border-width:3px;border-radius:10px;}
+}
+
+</style>
+</head>
+<body class="is-home">
+<header class="topbar">
+ <div class="topbar-inner">
+  <button class="header-buddy" data-open="buddyMenu" aria-label="Open Board Buddy"><span aria-hidden="true">♟</span><span>Board Buddy</span></button>
+  <div class="app-stats" aria-label="Your progress">
+   <div class="calendar-stat" aria-hidden="true">▦</div>
+   <div class="stat streak"><span>🔥</span><span>12</span></div>
+   <div class="stat gems"><span>💎</span><span>500</span></div>
+   <div class="stat hearts"><span>💗</span><span>25</span></div>
+  </div>
+ </div>
+</header>
+<main>
+<section id="home" class="view active home-view">
+ <div class="unit-card">
+  <div class="unit-topline"><p class="unit-label">SECTION 2, UNIT 1 <span>⌄</span></p><span class="unit-trophy">★</span></div>
+  <h2>Check and Mate</h2>
+  <div class="unit-progress"><span></span></div>
+ </div>
+ <div class="learning-path">
+  <div class="path-row"><div class="path-node complete">★</div><span class="path-caption">Warm-up</span></div>
+  <div class="path-row"><div class="path-node complete">♟</div><span class="path-caption">Chess basics</span></div>
+  <div class="path-row"><div class="path-node complete">★</div><span class="path-caption">New moves</span></div>
+  <div class="path-row"><div class="path-node current">♞</div><span class="path-caption current-caption">Check and Mate</span></div>
+  <div class="path-row"><div class="path-node locked">★</div><span class="path-caption">Next lesson</span></div>
+  <div class="path-row"><div class="path-node locked">★</div><span class="path-caption">Practice</span></div>
+  <div class="path-row"><div class="path-node locked">★</div><span class="path-caption">Next unit</span></div>
+  <div class="path-character" aria-hidden="true"><span class="sparkle one">✦</span><img class="path-owl" src="images/board-buddy-owl.webp" alt="Board Buddy owl"><span class="sparkle two">✦</span></div>
+ </div>
+</section>
+
+<section id="buddyMenu" class="view buddy-menu">
+ <div class="buddy-app-header"><button class="back back-home" data-open="home" aria-label="Back to home">←</button><div class="buddy-brand-icon">♟</div><div class="buddy-brand-text">Board Buddy</div></div>
+ <div class="menu-hero">
+  <div><p class="kicker">YOUR CHESS SIDEKICK</p><h1>Hey, ready to play?</h1><p>Board Buddy helps you while you play on a real chessboard.</p></div>
+  <img class="menu-owl" src="images/board-buddy-owl.webp" alt="Board Buddy owl">
+ </div>
+ <h2 class="section-title">What do you need help with?</h2>
+ <p class="section-sub">Choose one of the two helpers.</p>
+ <div class="choices">
+  <button class="choice" data-open="scanView"><span class="choice-icon">📷</span><h2>Set up a piece</h2><p>Scan a chess piece to find out which square or squares it belongs on.</p><span class="go">Scan a piece →</span></button>
+  <button class="choice" data-open="rulesView"><span class="choice-icon">♞</span><h2>Learn piece moves</h2><p>Choose a chess piece to learn how it moves and captures.</p><span class="go">Learn the rules →</span></button>
+ </div>
+ <footer>Duolingo-inspired concept · Independent prototype, not an official Duolingo feature</footer>
+</section>
+
+<section id="scanView" class="view helper-view">
+ <div class="buddy-app-header"><button class="back" data-open="buddyMenu" aria-label="Back to Board Buddy">←</button><div class="buddy-brand-icon">♟</div><div class="buddy-brand-text">Board Buddy</div></div>
+ <div class="view-head"><div class="big-icon">📷</div><div><h1>Scan your chess piece</h1><p>Duo will find the right place for it on the chessboard.</p></div></div>
+ <div class="columns">
+  <div class="panel">
+   <h2>Point your camera at one piece</h2><p class="small">Make sure one chess piece is fully visible. You can also upload a photo.</p>
+   <div class="camera-frame"><video id="video" autoplay muted playsinline></video><img id="preview" alt="Scanned photo of a chess piece"><div class="camera-placeholder" id="cameraPlaceholder"><div class="cam-icon">♟️</div><b>Ready to scan?</b><p>Start your camera or upload a photo.</p></div><div class="scan-overlay" id="scanOverlay"><div class="scan-line"></div><div class="scan-label">Duo is identifying your piece…</div></div></div>
+   <div class="controls"><button type="button" class="btn primary" id="startCamera">Start camera</button><button type="button" class="btn soft" id="capture" disabled>Take photo</button><label class="btn soft" for="upload">Upload photo</label><input id="upload" type="file" accept="image/*" hidden><button class="btn primary" id="recognizeScan" disabled>Recognize chess piece</button></div>
+   <div class="status" id="scanStatus" role="status">Take a photo or upload an image, then tap “Recognize chess piece”.</div>
+   <div class="result" id="scanResult">
+    <div class="result-top"><div class="result-symbol" id="scanSymbol">♖</div><div><h3 id="scanName">White rook</h3><span class="result-tag" id="scanConfidence">PIECE RECOGNIZED</span></div></div>
+    <div class="place-title">📍 Where should this piece go?</div>
+    <p class="place-copy" id="scanPlace">On a1 or h1 — one of the two corners on White’s side.</p>
+    <p class="explain" id="scanExplain"></p>
+    <div class="action-row"><button class="btn primary" id="scanAgain">Scan another piece</button><button class="btn soft" data-open="rulesView">View the piece rules</button></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>This is what the starting position looks like</h2><p class="small">After the scan, the correct starting squares will be highlighted in yellow. If two pieces are identical, both possible squares will be shown.</p>
+   <div class="board-frame"><div class="board" id="placementBoard" aria-label="Chessboard showing the correct starting squares"></div></div>
+   <div class="axis"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+   <div class="board-legend"><span><i class="dot"></i>Correct starting square(s)</span></div>
+   <div class="note">💡 Note: for two identical pieces (such as the rooks), the scan shows both possible squares. Choose the square that is still empty on your board.</div>
+  </div>
+ </div>
+</section>
+
+<section id="rulesView" class="view helper-view">
+ <div class="buddy-app-header"><button class="back" data-open="buddyMenu" aria-label="Back to Board Buddy">←</button><div class="buddy-brand-icon">♟</div><div class="buddy-brand-text">Board Buddy</div></div>
+ <div class="view-head"><div class="big-icon">♞</div><div><h1>Scan & learn the piece moves</h1><p>Scan one chess piece first. Duo will then explain how it moves and captures.</p></div></div>
+ <div class="columns">
+  <div class="panel">
+   <h2>1. Scan your chess piece</h2><p class="small">Point your camera at one piece, take a photo or upload an image.</p>
+   <div class="camera-frame"><video id="rulesVideo" autoplay muted playsinline></video><img id="rulesPreview" alt="Scanned photo of a chess piece"><div class="camera-placeholder" id="rulesCameraPlaceholder"><div class="cam-icon">📷</div><b>Ready to scan?</b><p>Start your camera or upload a photo.</p></div><div class="scan-overlay" id="rulesScanOverlay"><div class="scan-line"></div><div class="scan-label">Duo is checking the chess piece…</div></div></div>
+   <div class="controls"><button type="button" class="btn primary" id="rulesStartCamera">Start camera</button><button type="button" class="btn soft" id="rulesCapture" disabled>Take photo</button><label class="btn soft" for="rulesUpload">Upload photo</label><input id="rulesUpload" type="file" accept="image/*" hidden><button class="btn primary" id="rulesRecognize" disabled>Recognize chess piece</button></div>
+   <div class="status" id="rulesScanStatus" role="status">Take a photo or upload an image, then tap “Recognize chess piece”.</div>
+  </div>
+  <div class="panel">
+   <h2>2. See how the piece moves</h2>
+   <p class="small" id="rulesWaiting">After scanning, the piece’s name, rules and possible moves will appear here.</p>
+   <div id="rulesResult" style="display:none">
+    <div class="piece-info"><div class="piece-badge" id="rulesPieceSymbol">♙</div><div><h3 id="rulesPieceName">Pawn</h3><span class="tag" id="rulesConfidence">PIECE RECOGNIZED</span></div></div>
+    <div class="rule-label">How does this piece move?</div><p class="rule-text" id="rulesPieceRule"></p>
+    <div class="rule-label">Duo’s tip</div><p class="rule-text" id="rulesPieceTip"></p>
+    <div class="action-row"><button class="btn primary" id="rulesScanAgain">Scan another piece</button></div>
+   </div>
+  </div>
+ </div>
+ <div class="panel" id="rulesMovementPanel" style="margin-top:13px;display:none">
+  <h2>See the movement</h2><p class="small">The highlighted square is the scanned piece. Green dots show possible moves; yellow dots show possible captures.</p>
+  <div class="board-frame"><div class="board move-board" id="rulesBoard" aria-label="Chess piece movement diagram"></div></div>
+  <div class="board-legend"><span><i class="dot" style="background:#4baf00;border:0;border-radius:50%"></i>Possible move</span><span><i class="dot" style="background:#f0b900;border:0;border-radius:50%"></i>Possible capture</span></div>
+  <div class="note" id="movementNote"></div>
+ </div>
+</section>
+<div class="app-bottom-nav" aria-label="App navigation">
+ <div class="bottom-nav-inner">
+  <div class="nav-decoration active" aria-hidden="true"><span>⌂</span></div>
+  <div class="nav-decoration" aria-hidden="true"><span>▦</span></div>
+  <div class="nav-decoration" aria-hidden="true"><span>🏆</span></div>
+  <button class="nav-buddy" data-open="buddyMenu" aria-label="Open Board Buddy" title="Board Buddy"><span>♟</span></button>
+  <div class="nav-decoration" aria-hidden="true"><span>👤</span></div>
+ </div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function openView(name){
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===name));
+ const isHome=name==="home";
+ document.body.classList.toggle("buddy-mode",!isHome);
+ document.body.classList.toggle("is-home",isHome);
+ document.querySelectorAll(".nav-decoration").forEach((el,i)=>el.classList.toggle("active",i===0&&isHome));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openView(b.dataset.open)));
+const glyph={w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}};
+const files="abcdefgh";
+let cameraStream=null, rulesCameraStream=null, modelPromise=null;
+// Resolve the model directory relative to this page. This works both on localhost
+// for local testing and on a hosted page (including GitHub Pages).
+const APP_BASE = new URL("./", window.location.href);
+const MODEL_BASE_CANDIDATES = [
+ new URL("model/", APP_BASE).href,
+ new URL("../model/", APP_BASE).href,
+ new URL("/model/", window.location.origin).href
+].filter((url,index,all)=>all.indexOf(url)===index);
+const MODEL_CACHE_VERSION = "bb-20261228-1";
+const CONFIDENCE_THRESHOLD = 0.50;
+
+// Translate the exact class labels in metadata.json into the information shown in Board Buddy.
+const pieceCatalog = {
+ "White Pawn":   {key:"wP",name:"White pawn",symbol:"♙",squares:files.split("").map(f=>f+"2"),place:"On any empty square from a2 to h2 — the second rank from White’s side.",explain:"There are eight white pawns. They fill the rank in front of the white pieces."},
+ "White Rook":   {key:"wR",name:"White rook",symbol:"♖",squares:["a1","h1"],place:"On a1 or h1 — one of the two corners on White’s side.",explain:"There are two white rooks. Place them in the left and right corners of the back rank."},
+ "White Bishop": {key:"wB",name:"White bishop",symbol:"♗",squares:["c1","f1"],place:"On c1 or f1 — next to the knights, on either side of the queen and king.",explain:"The two white bishops stand next to the knights on the back rank."},
+ "White Knight": {key:"wN",name:"White knight",symbol:"♘",squares:["b1","g1"],place:"On b1 or g1 — directly next to a white rook.",explain:"The two white knights stand next to the rooks on the back rank."},
+ "White Queen":  {key:"wQ",name:"White queen",symbol:"♕",squares:["d1"],place:"On d1 — on the light square on White’s side.",explain:"The queen starts on her own colour: the white queen starts on a light square."},
+ "White King":   {key:"wK",name:"White king",symbol:"♔",squares:["e1"],place:"On e1 — directly next to the white queen.",explain:"The king stands next to the queen. The white king starts on e1."},
+ "Black Pawn":   {key:"bP",name:"Black pawn",symbol:"♟",squares:files.split("").map(f=>f+"7"),place:"On any empty square from a7 to h7 — the seventh rank from White’s side.",explain:"There are eight black pawns. They fill the rank in front of the black pieces."},
+ "Black Rook":   {key:"bR",name:"Black rook",symbol:"♜",squares:["a8","h8"],place:"On a8 or h8 — one of the two corners on Black’s side.",explain:"There are two black rooks. Place them in the left and right corners of the back rank."},
+ "Black Bishop": {key:"bB",name:"Black bishop",symbol:"♝",squares:["c8","f8"],place:"On c8 or f8 — next to the knights, on either side of the queen and king.",explain:"The two black bishops stand next to the knights on the back rank."},
+ "Black Knight": {key:"bN",name:"Black knight",symbol:"♞",squares:["b8","g8"],place:"On b8 or g8 — next to a black rook.",explain:"There are two black knights. They stand next to the black rooks on the back rank."},
+ "Black Queen":  {key:"bQ",name:"Black queen",symbol:"♛",squares:["d8"],place:"On d8 — on the dark square on Black’s side.",explain:"The queen starts on her own colour: the black queen starts on a dark square."},
+ "Black King":   {key:"bK",name:"Black king",symbol:"♚",squares:["e8"],place:"On e8 — directly next to the black queen.",explain:"The king stands next to the queen. The black king starts on e8."}
+};
+
+const placement=$("placementBoard");
+function drawPlacement(targetSquares=[]){
+ const targets=new Set(targetSquares);placement.innerHTML="";
+ const currentSetup=[
+  ["bR","bN","bB","bQ","bK","bB","bN","bR"],["bP","bP","bP","bP","bP","bP","bP","bP"],
+  ["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],
+  ["wP","wP","wP","wP","wP","wP","wP","wP"],["wR","wN","wB","wQ","wK","wB","wN","wR"]];
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const sq=document.createElement("div");sq.className="sq "+((r+c)%2===0?"light":"dark");
+  const pos=files[c]+(8-r);if(targets.has(pos))sq.classList.add("target");
+  const code=currentSetup[r][c];if(code){const span=document.createElement("span");span.className="chess";span.textContent=glyph[code[0]][code[1]];sq.appendChild(span);}
+  placement.appendChild(sq);
+ }
+}
+drawPlacement();
+
+async function checkModelAsset(url, label){
+ let response = await fetch(url, {method:"HEAD", cache:"no-store"});
+ // A few static hosts do not implement HEAD. Retry with a small ranged GET.
+ if(response.status===405 || response.status===501){
+  response = await fetch(url, {headers:{Range:"bytes=0-0"}, cache:"no-store"});
+ }
+ if(!response.ok){
+  throw new Error(label+" is not reachable (HTTP "+response.status+"). Tried: "+url);
+ }
+ if(response.body) await response.body.cancel();
+}
+
+async function findModelFiles(){
+ const problems=[];
+ for(const base of MODEL_BASE_CANDIDATES){
+  const modelUrl = new URL("model.json?v="+MODEL_CACHE_VERSION, base).href;
+  const metadataUrl = new URL("metadata.json?v="+MODEL_CACHE_VERSION, base).href;
+  try{
+   const [modelResponse, metadataResponse] = await Promise.all([
+    fetch(modelUrl, {cache:"no-store"}),
+    fetch(metadataUrl, {cache:"no-store"})
+   ]);
+   if(!modelResponse.ok) throw new Error("model.json returned HTTP "+modelResponse.status+" at "+modelUrl);
+   if(!metadataResponse.ok) throw new Error("metadata.json returned HTTP "+metadataResponse.status+" at "+metadataUrl);
+   const [modelJson, metadata] = await Promise.all([modelResponse.json(), metadataResponse.json()]);
+   if(!Array.isArray(metadata.labels) || metadata.labels.length!==12 || metadata.labels[0]!=="White Pawn"){
+    throw new Error("The metadata found does not appear to belong to your Board Buddy model: "+metadataUrl);
+   }
+   const weightPaths=(modelJson.weightsManifest||[]).flatMap(group=>group.paths||[]);
+   if(!weightPaths.length) throw new Error("The references to weights.bin are missing from model.json.");
+   const modelDirectory = new URL("model.json", base);
+   for(const path of weightPaths){
+    const weightUrl = new URL(path, modelDirectory).href;
+    await checkModelAsset(weightUrl, "The model file "+path);
+   }
+   return {modelUrl, metadataUrl, base};
+  }catch(error){
+   problems.push(base+" → "+error.message);
+  }
+ }
+ throw new Error("Board Buddy could not find the Teachable Machine files. These locations were checked:\n"+problems.join("\n")+"\nPlace the “model” folder directly next to index.html. Open the website using “Start Board Buddy.bat” (localhost), not by double-clicking index.html.");
+}
+
+async function getTrainedModel(){
+ if(!modelPromise){
+  modelPromise=(async()=>{
+   if(!window.tmImage || typeof window.tmImage.load!=="function"){
+    throw new Error("The Teachable Machine library could not be loaded. Check your internet connection and reload the page.");
+   }
+   const files=await findModelFiles();
+   console.info("Board Buddy model folder found:", files.base);
+   return await window.tmImage.load(files.modelUrl,files.metadataUrl);
+  })();
+ }
+ try{return await modelPromise;}catch(error){modelPromise=null;throw error;}
+}
+async function waitForImage(image){
+ if(image.complete && image.naturalWidth>0) return;
+ await new Promise((resolve,reject)=>{
+  image.addEventListener("load",resolve,{once:true});
+  image.addEventListener("error",()=>reject(new Error("The image could not be opened.")),{once:true});
+ });
+}
+
+function stopCamera(isRules=false){
+ const stream=isRules?rulesCameraStream:cameraStream;
+ if(stream) stream.getTracks().forEach(track=>track.stop());
+ if(isRules) rulesCameraStream=null; else cameraStream=null;
+}
+
+function showScanResult(piece, probability){
+ $("scanResult").style.display="block";
+ $("scanSymbol").textContent=piece.symbol;
+ $("scanName").textContent=piece.name;
+ $("scanPlace").textContent=piece.place;
+ $("scanExplain").textContent=piece.explain;
+ $("scanConfidence").textContent="PIECE RECOGNIZED · "+Math.round(probability*100)+"%";
+ drawPlacement(piece.squares);
+}
+
+async function recognizePiece({imageId,overlayId,buttonId,statusId,onSuccess}){
+ const button=$(buttonId),overlay=$(overlayId),status=$(statusId),image=$(imageId);
+ if(!image.src){status.textContent="Take a photo or upload an image first.";return;}
+ button.disabled=true;overlay.classList.add("active");status.textContent="Duo is identifying your chess piece…";
+ try{
+  await waitForImage(image);
+  const model=await getTrainedModel();
+  const predictions=await model.predict(image);
+  predictions.sort((a,b)=>b.probability-a.probability);
+  const best=predictions[0];
+  const piece=pieceCatalog[best.className];
+  if(!piece) throw new Error("The model output contains an unknown class: "+best.className);
+  if(best.probability<CONFIDENCE_THRESHOLD){
+   const alternative=predictions[1];
+   status.textContent="Duo is not sure yet. Best guess: "+piece.name+" ("+Math.round(best.probability*100)+"%). Take a clearer photo with one chess piece fully visible and try again."+(alternative?" Second possibility: "+pieceCatalog[alternative.className]?.name+" ("+Math.round(alternative.probability*100)+"%).":"");
+   return;
+  }
+  onSuccess(piece,best.probability);
+ }catch(error){
+  console.error("Teachable Machine recognition error:",error);
+  status.textContent=error.message.startsWith("Board Buddy could not find the Teachable Machine files")
+   ? error.message
+   : "The model could not analyse the photo. Details: "+error.message;
+ }finally{
+  overlay.classList.remove("active");button.disabled=false;
+ }
+}
+
+function setPreview(imageId,videoId,placeholderId,buttonId,statusId,dataUrl){
+ const image=$(imageId),video=$(videoId);
+ image.src=dataUrl;image.style.display="block";video.style.display="none";
+ $(placeholderId).style.display="none";$(buttonId).disabled=false;
+ $(statusId).textContent="Photo ready. Tap “Recognize chess piece” to use your trained model.";
+}
+
+function cameraErrorMessage(error){
+ const name=error?.name||"";
+ if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+  return "Your browser is blocking camera access on this page. Open Board Buddy using an HTTPS link (for example, GitHub Pages) or http://localhost. Otherwise, use Upload photo.";
+ }
+ if(name==="NotAllowedError" || name==="PermissionDeniedError"){
+  return "Camera access was denied. Click the camera icon in the address bar, set Camera to “Allow”, and reload the page. Also check camera permissions in Windows.";
+ }
+ if(name==="NotFoundError" || name==="DevicesNotFoundError"){
+  return "No camera was found. Connect a webcam or check whether Windows recognises your camera.";
+ }
+ if(name==="NotReadableError" || name==="TrackStartError"){
+  return "The camera could not be started. Another app (such as Teams or Zoom) may be using it. Close that app and try again.";
+ }
+ if(name==="OverconstrainedError" || name==="ConstraintNotSatisfiedError"){
+  return "The camera does not support the requested setting. Try again or use Upload photo.";
+ }
+ if(name==="SecurityError"){
+  return "The browser blocked camera access for security reasons. Open Board Buddy using HTTPS or localhost.";
+ }
+ return "The camera could not start"+(error?.message?": "+error.message:". Check your browser permissions and try again.");
+}
+
+// The default argument is important: the main scan screen calls startCameraFor()
+// without options, while the rules screen calls it with {isRules:true}.
+async function startCameraFor({isRules=false}={}){
+ const ids=isRules?{video:"rulesVideo",preview:"rulesPreview",placeholder:"rulesCameraPlaceholder",capture:"rulesCapture",status:"rulesScanStatus"}:{video:"video",preview:"preview",placeholder:"cameraPlaceholder",capture:"capture",status:"scanStatus"};
+ const video=$(ids.video),status=$(ids.status);
+ if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+  status.textContent=cameraErrorMessage();
+  return;
+ }
+ try{
+  stopCamera(isRules);
+  status.textContent="Requesting camera permission…";
+  let stream;
+  try{
+   // Prefer the rear camera on phones, without requiring that exact camera.
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  }catch(firstError){
+   if(firstError?.name==="OverconstrainedError" || firstError?.name==="ConstraintNotSatisfiedError"){
+    stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+   }else{
+    throw firstError;
+   }
+  }
+  if(isRules) rulesCameraStream=stream; else cameraStream=stream;
+  video.muted=true;
+  video.autoplay=true;
+  video.playsInline=true;
+  video.srcObject=stream;
+  video.style.display="block";
+  $(ids.preview).style.display="none";
+  $(ids.placeholder).style.display="none";
+  await video.play();
+  if(!video.videoWidth){
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("The camera feed did not start in time.")),5000);
+    video.addEventListener("loadedmetadata",()=>{clearTimeout(timer);resolve();},{once:true});
+   });
+  }
+  $(ids.capture).disabled=false;
+  status.textContent="Camera is active. Keep one chess piece fully in view and take a photo.";
+ }catch(error){
+  console.error("Board Buddy camera error:",error);
+  stopCamera(isRules);
+  video.pause();
+  video.srcObject=null;
+  video.style.display="none";
+  $(ids.placeholder).style.display="grid";
+  $(ids.capture).disabled=true;
+  status.textContent=cameraErrorMessage(error);
+ }
+}
+
+function capturePhoto({isRules=false}={}){
+ const ids=isRules?{video:"rulesVideo",preview:"rulesPreview",placeholder:"rulesCameraPlaceholder",recognize:"rulesRecognize",status:"rulesScanStatus"}:{video:"video",preview:"preview",placeholder:"cameraPlaceholder",recognize:"recognizeScan",status:"scanStatus"};
+ const video=$(ids.video);
+ if(!video.videoWidth || !video.videoHeight){$(ids.status).textContent="The camera is not ready yet. Wait until you can see the video, then try again.";return;}
+ try{
+  const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  const context=canvas.getContext("2d");
+  if(!context) throw new Error("The browser could not create a photo canvas.");
+  context.drawImage(video,0,0,canvas.width,canvas.height);
+  const photo=canvas.toDataURL("image/png");
+  setPreview(ids.preview,ids.video,ids.placeholder,ids.recognize,ids.status,photo);
+  stopCamera(isRules);
+ }catch(error){
+  console.error("Board Buddy photo capture error:",error);
+  $(ids.status).textContent="The photo could not be taken. Try again or use “Upload photo”.";
+ }
+}
+
+function uploadPhoto(file,isRules=false){
+ if(!file)return;
+ if(!file.type.startsWith("image/")){(isRules?$("rulesScanStatus") : $("scanStatus")).textContent="Choose an image file, such as JPG or PNG.";return;}
+ const ids=isRules?{image:"rulesPreview",video:"rulesVideo",placeholder:"rulesCameraPlaceholder",button:"rulesRecognize",status:"rulesScanStatus"}:{image:"preview",video:"video",placeholder:"cameraPlaceholder",button:"recognizeScan",status:"scanStatus"};
+ const reader=new FileReader();
+ reader.onload=()=>setPreview(ids.image,ids.video,ids.placeholder,ids.button,ids.status,reader.result);
+ reader.onerror=()=>$(ids.status).textContent="The image could not be read. Try another file.";
+ reader.readAsDataURL(file);
+}
+
+$("startCamera").addEventListener("click",()=>startCameraFor());
+$("capture").addEventListener("click",()=>capturePhoto());
+$("upload").addEventListener("change",event=>uploadPhoto(event.target.files?.[0]));
+$("recognizeScan").addEventListener("click",()=>recognizePiece({imageId:"preview",overlayId:"scanOverlay",buttonId:"recognizeScan",statusId:"scanStatus",onSuccess:(piece,probability)=>{
+ showScanResult(piece,probability);
+ $("scanStatus").textContent=""+piece.name+" recognized with "+Math.round(probability*100)+"% confidence.";
+}}));
+$("scanAgain").addEventListener("click",()=>{
+ stopCamera();$("preview").removeAttribute("src");$("preview").style.display="none";$("video").style.display="none";$("cameraPlaceholder").style.display="grid";
+ $("capture").disabled=true;$("recognizeScan").disabled=true;$("upload").value="";$("scanResult").style.display="none";$("scanStatus").textContent="Start your camera or upload a photo of one chess piece.";drawPlacement();
+});
+
+const rules={
+ pawn:{name:"Pawn",symbol:"♙",rule:"A pawn normally moves one square straight forward. From its starting position, it may move two squares forward if both squares are clear. It captures one square diagonally forward.",tip:"Move forward, capture diagonally. A pawn cannot move backwards.",origin:[6,4],moves:[[5,4],[4,4]],captures:[[5,3],[5,5]],note:"The pawn is on e2. From its starting position, it may move one or two squares forward. Yellow dots show diagonal capture squares."},
+ rook:{name:"Rook",symbol:"♖",rule:"The rook moves horizontally or vertically, as far as the path is clear. It cannot jump over other pieces.",tip:"Think of a plus sign: straight forward, backward and sideways.",origin:[4,4],rays:[[1,0],[-1,0],[0,1],[0,-1]],note:"The rook moves in straight lines. Other pieces can block its path."},
+ knight:{name:"Knight",symbol:"♘",rule:"The knight moves in an L-shape: two squares in one direction, then one square sideways. The knight can jump over other pieces.",tip:"Count two squares, then turn one square sideways. The knight can jump!",origin:[4,4],offsets:[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]],note:"The knight jumps directly to the highlighted squares. Other pieces do not block its jump."},
+ bishop:{name:"Bishop",symbol:"♗",rule:"The bishop moves diagonally, as far as the path is clear. It cannot jump over other pieces.",tip:"A bishop always stays on the same colour squares as the one it started on.",origin:[4,4],rays:[[1,1],[1,-1],[-1,1],[-1,-1]],note:"The bishop follows diagonal lines and stays on the same colour squares throughout the game."},
+ queen:{name:"Queen",symbol:"♕",rule:"The queen moves horizontally, vertically and diagonally, as far as the path is clear. It cannot jump over pieces.",tip:"The queen combines the movements of the rook and the bishop.",origin:[4,4],rays:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],note:"The queen combines the rook’s straight lines with the bishop’s diagonals."},
+ king:{name:"King",symbol:"♔",rule:"The king moves one square in any direction. It must never move to a square where it could be attacked.",tip:"Protect your king. The aim is to checkmate your opponent’s king.",origin:[4,4],offsets:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],note:"The king can move one square in any direction, but never into check. Castling is a separate special move."}
+};
+let currentRule="pawn";
+let currentRuleSymbol="♙", currentRuleColor="w";
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function drawRules(){
+ const p={...rules[currentRule]},moves=new Set(),captures=new Set();
+ if(currentRule==="pawn" && currentRuleColor==="b"){p.origin=[1,4];p.moves=[[2,4],[3,4]];p.captures=[[2,3],[2,5]];p.note="The black pawn moves down the board. From its starting position, it may move one or two squares forward. Yellow dots show diagonal capture squares.";}
+ if(p.rays)p.rays.forEach(([dr,dc])=>{for(let n=1;n<8;n++){const r=p.origin[0]+dr*n,c=p.origin[1]+dc*n;if(inside(r,c))moves.add(`${r},${c}`);else break;}});
+ (p.offsets||[]).forEach(([dr,dc])=>{const r=p.origin[0]+dr,c=p.origin[1]+dc;if(inside(r,c))moves.add(`${r},${c}`)});
+ (p.moves||[]).forEach(([r,c])=>moves.add(`${r},${c}`));
+ (p.captures||[]).forEach(([r,c])=>captures.add(`${r},${c}`));
+ const board=$("rulesBoard");board.innerHTML="";
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const sq=document.createElement("div");sq.className="sq "+((r+c)%2===0?"light":"dark");const k=`${r},${c}`;
+  if(moves.has(k))sq.classList.add("move");if(captures.has(k))sq.classList.add("capture");
+  if(r===p.origin[0]&&c===p.origin[1]){sq.classList.add("selected");const s=document.createElement("span");s.className="chess";s.textContent=currentRuleSymbol||p.symbol;sq.appendChild(s);}
+  board.appendChild(sq);
+ }
+ $("movementNote").textContent=p.note;
+}
+function showRulesForPiece(piece, probability){
+ const keyMap={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
+ const k=keyMap[piece.key[1]]||"pawn",p=rules[k];currentRule=k;currentRuleSymbol=piece.symbol;currentRuleColor=piece.key[0];
+ $("rulesWaiting").style.display="none";$("rulesResult").style.display="block";$("rulesMovementPanel").style.display="block";
+ $("rulesPieceSymbol").textContent=piece.symbol;$("rulesPieceName").textContent=piece.name;
+ $("rulesConfidence").textContent="PIECE RECOGNIZED · "+Math.round(probability*100)+"%";
+ $("rulesPieceRule").textContent=p.rule;$("rulesPieceTip").textContent=p.tip;
+ drawRules();
+}
+
+$("rulesStartCamera").addEventListener("click",()=>startCameraFor({isRules:true}));
+$("rulesCapture").addEventListener("click",()=>capturePhoto({isRules:true}));
+$("rulesUpload").addEventListener("change",event=>uploadPhoto(event.target.files?.[0],true));
+$("rulesRecognize").addEventListener("click",()=>recognizePiece({imageId:"rulesPreview",overlayId:"rulesScanOverlay",buttonId:"rulesRecognize",statusId:"rulesScanStatus",onSuccess:(piece,probability)=>{
+ showRulesForPiece(piece,probability);
+ $("rulesScanStatus").textContent=""+piece.name+" recognized with "+Math.round(probability*100)+"% confidence.";
+}}));
+$("rulesScanAgain").addEventListener("click",()=>{
+ stopCamera(true);$("rulesResult").style.display="none";$("rulesMovementPanel").style.display="none";$("rulesWaiting").style.display="block";
+ $("rulesPreview").removeAttribute("src");$("rulesPreview").style.display="none";$("rulesVideo").style.display="none";$("rulesCameraPlaceholder").style.display="grid";
+ $("rulesCapture").disabled=true;$("rulesRecognize").disabled=true;$("rulesUpload").value="";
+ $("rulesScanStatus").textContent="Start your camera or upload a photo of one chess piece.";
+});
+window.addEventListener("pagehide",()=>{stopCamera();stopCamera(true);});
+</script>
+</body>
+</html>
