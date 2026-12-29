@@ -457,7 +457,7 @@ const MODEL_BASE_CANDIDATES = [
  new URL("../model/", APP_BASE).href,
  new URL("/model/", window.location.origin).href
 ].filter((url,index,all)=>all.indexOf(url)===index);
-const MODEL_CACHE_VERSION = "bb-20261228-2";
+const MODEL_CACHE_VERSION = "bb-20261229-1";
 const CONFIDENCE_THRESHOLD = 0.50;
 
 // Translate the exact class labels in metadata.json into the information shown in Board Buddy.
@@ -474,7 +474,6 @@ const pieceCatalog = {
  "Black Knight": {key:"bN",name:"Black knight",symbol:"♞",squares:["b8","g8"],place:"On b8 or g8 — next to a black rook.",explain:"There are two black knights. They stand next to the black rooks on the back rank."},
  "Black Queen":  {key:"bQ",name:"Black queen",symbol:"♛",squares:["d8"],place:"On d8 — on the dark square on Black’s side.",explain:"The queen starts on her own colour: the black queen starts on a dark square."},
  "Black King":   {key:"bK",name:"Black king",symbol:"♚",squares:["e8"],place:"On e8 — directly next to the black queen.",explain:"The king stands next to the queen. The black king starts on e8."},
- "Pion test":    {key:"wP",name:"Pion test",symbol:"♙",squares:files.split("").map(f=>f+"2"),place:"On any empty square from a2 to h2 — the second rank from White’s side.",explain:"This test category uses the same placement and movement rules as a normal white pawn."}
 };
 
 const placement=$("placementBoard");
@@ -518,8 +517,9 @@ async function findModelFiles(){
    if(!modelResponse.ok) throw new Error("model.json returned HTTP "+modelResponse.status+" at "+modelUrl);
    if(!metadataResponse.ok) throw new Error("metadata.json returned HTTP "+metadataResponse.status+" at "+metadataUrl);
    const [modelJson, metadata] = await Promise.all([modelResponse.json(), metadataResponse.json()]);
-   if(!Array.isArray(metadata.labels) || metadata.labels.length!==13 || metadata.labels[0]!=="White Pawn" || metadata.labels[12]!=="Pion test"){
-    throw new Error("The metadata found does not appear to belong to your Board Buddy model: "+metadataUrl);
+   const expectedLabels = ["White Pawn","White Rook","White Bishop","White Knight","White Queen","White King","Black Pawn","Black Knight","Black Bishop","Black Rook","Black Queen","Black King"];
+   if(!Array.isArray(metadata.labels) || metadata.labels.length!==12 || !expectedLabels.every(label=>metadata.labels.includes(label))){
+    throw new Error("The metadata found does not appear to belong to the 12-class Board Buddy model: "+metadataUrl);
    }
    const weightPaths=(modelJson.weightsManifest||[]).flatMap(group=>group.paths||[]);
    if(!weightPaths.length) throw new Error("The references to weights.bin are missing from model.json.");
